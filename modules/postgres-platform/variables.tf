@@ -21,8 +21,16 @@ variable "project_id" {
 
 variable "postgres_db_password" {
   type        = string
-  description = "Password for the PostgreSQL application user"
+  description = "OPTIONAL. Leave null (recommended): gcp-postgres-terraform generates an ephemeral password and writes it to Secret Manager through a write-only argument, so it is never in state or plan. A value given here is ephemeral too and is written only when postgres_db_password_version changes."
+  default     = null
   sensitive   = true
+  ephemeral   = true
+}
+
+variable "postgres_db_password_version" {
+  type        = number
+  description = "Rotation counter for the password secret. Bump it (1 -> 2) to rotate; never decrease it. On the v5 upgrade keep it at 1 and keep passing the current password if you pass one, so nothing rotates on the first apply."
+  default     = 1
 }
 
 variable "instance_name" {
@@ -130,6 +138,18 @@ variable "disk_type" {
   type        = string
   default     = "pd-balanced"
   description = "Type of persistent disk (pd-standard, pd-ssd, pd-balanced)"
+}
+
+variable "data_disk_snapshot" {
+  type        = string
+  description = "ROLLBACK ONLY. Snapshot to create the data disk from (gcp-postgres-terraform docs/SECRETS-OUT-OF-STATE.md). Leave empty."
+  default     = ""
+}
+
+variable "data_disk_name_suffix" {
+  type        = string
+  description = "ROLLBACK ONLY. Suffix for a data disk restored from a snapshot, e.g. \"-r1\". Leave empty."
+  default     = ""
 }
 
 variable "backup_bucket_force_destroy" {

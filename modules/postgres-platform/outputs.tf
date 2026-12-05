@@ -55,20 +55,24 @@ output "connection_string_external" {
 # serial-port wait is necessary). Returns `false` when the VM existed
 # before this apply and is unchanged (no reboot needed).
 #
-# Implementation: queries the instance from GCP. If the data source
-# can't find the instance (because it doesn't exist yet, or is being
-# replaced), `vm_changed` is `true`. If the instance exists, `false`.
+# Implementation: compares the inner module's instance_creation_timestamp
+# with plantimestamp(). A VM created or replaced in this apply was created
+# after the plan, so `vm_changed` is `true`; an unchanged VM is older, so
+# `false`. No provider call and no VM metadata in state.
 #
 # Use this in CI to gate the `gcloud compute instances
 # get-serial-port-output` poll that waits for PostgreSQL to start.
 # Saves up to 15 min of CI time per no-op apply.
 #
 # See issue #10 for the original ask, and #11 for the design history.
-# This output supersedes both issues' proposed implementations by
-# using a `data` source (no inner-module fork required).
+# Since v3.0.0 it no longer uses a `data` source, which read the old VM
+# at plan time during a replacement (gcp-postgres-terraform#105).
 # =============================================================================
 
 output "vm_changed" {
   description = "True if the postgres VM was created or replaced in this apply (caller should wait for boot). False if the VM existed and was unchanged (no wait needed). Use to gate post-apply serial-port polling in CI."
-  value       = try(data.google_compute_instance.postgres.self_link, null) == null
+  # The instance's creation time is later than this run's plan time only when this
+  # apply created or replaced it. If the timestamp cannot be compared, report true:
+  # waiting for boot is the safe default.
+  value = try(timecmp(module.postgres.instance_creation_timestamp, plantimestamp()) >= 0, true)
 }

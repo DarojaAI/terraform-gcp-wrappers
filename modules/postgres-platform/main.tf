@@ -11,16 +11,17 @@
 # =============================================================================
 
 module "postgres" {
-  source = "git::https://github.com/DarojaAI/gcp-postgres-terraform.git//terraform?ref=v4.5.0"
+  source = "git::https://github.com/DarojaAI/gcp-postgres-terraform.git//terraform?ref=v5.1.0"
 
   # ---------------------------------------------------------------------------
   # Required inputs (passed through from caller)
   # ---------------------------------------------------------------------------
-  project_id           = var.project_id
-  postgres_db_password = var.postgres_db_password
-  instance_name        = var.instance_name
-  repo_prefix          = var.repo_prefix
-  environment          = var.environment
+  project_id                   = var.project_id
+  postgres_db_password         = var.postgres_db_password
+  postgres_db_password_version = var.postgres_db_password_version
+  instance_name                = var.instance_name
+  repo_prefix                  = var.repo_prefix
+  environment                  = var.environment
 
   # ---------------------------------------------------------------------------
   # VPC linkage (received from caller — does NOT create VPC)
@@ -46,6 +47,8 @@ module "postgres" {
   # Disk and machine (passed through)
   # ---------------------------------------------------------------------------
   disk_size_gb                = var.disk_size_gb
+  data_disk_snapshot          = var.data_disk_snapshot    # rollback only
+  data_disk_name_suffix       = var.data_disk_name_suffix # rollback only
   disk_type                   = var.disk_type
   backup_bucket_force_destroy = var.backup_bucket_force_destroy
   log_all_statements          = var.log_all_statements
@@ -111,32 +114,10 @@ module "postgres" {
 }
 
 # ----------------------------------------------------------------------------
-# vm_changed signal — for CI post-apply wait gating
+# vm_changed signal: see outputs.tf
 # ----------------------------------------------------------------------------
-# Reads the postgres VM's current state from GCP. If the instance exists,
-# it was created in a previous apply and doesn't need a fresh boot wait.
-# If the instance is being created or replaced in this apply, the data
-# source will fail to find it (or find the new one mid-replace), and
-# `vm_changed` returns `true` — meaning the caller should wait for boot.
-#
-# Why a data source (not lifecycle_operation):
-#   - `lifecycle_operation` is a resource-level attribute, not exposed
-#     through the inner `gcp-postgres-terraform` module's outputs. To
-#     read it from this wrapper, we'd have to fork the inner module.
-#   - A data source lookup at plan time gives the same signal ("is this
-#     instance brand new?") without touching the inner module. The data
-#     source is evaluated at plan time, so the signal is available to
-#     the caller's plan-phase gating logic.
-#   - This matches the Python fallback in dev-nexus
-#     (`scripts/ci/detect_pg_vm_changed.py`) — both read plan-time
-#     state to decide whether the VM will (re)boot.
-#
-# Use case: gate the post-apply `gcloud compute instances
-# get-serial-port-output` poll in CI workflows. Saves up to 15 min of
-# CI time on no-op applies (the common case for most PRs).
-# ----------------------------------------------------------------------------
-data "google_compute_instance" "postgres" {
-  project = var.project_id
-  name    = module.postgres.instance_name
-  zone    = module.postgres.zone
-}
+# Computed from the inner module's instance_creation_timestamp and
+# plantimestamp(), with no provider call. The previous data
+# "google_compute_instance" lookup was read at plan time, so on a
+# replacement it found the old VM and reported false, and it copied the
+# VM's metadata into consumer state (gcp-postgres-terraform#105).

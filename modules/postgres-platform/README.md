@@ -4,7 +4,15 @@ Organizational Terraform wrapper module for deploying PostgreSQL on GCP Compute 
 
 ## What it wraps
 
-- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v4.5.0`
+- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v5.1.0`. Needs Terraform >= 1.11.
+
+## Upgrading from v2.x (module v4.x)
+
+v3.0.0 is a breaking release. Moving a consumer to it replaces the Postgres VM once (planned; the data disk is kept and re-attached) and moves the password out of state. Follow the planned-replacement runbook in [gcp-postgres-terraform `docs/SECRETS-OUT-OF-STATE.md`](https://github.com/DarojaAI/gcp-postgres-terraform/blob/main/docs/SECRETS-OUT-OF-STATE.md) and the rollout plan in [gcp-postgres-terraform#105](https://github.com/DarojaAI/gcp-postgres-terraform/issues/105): snapshot, backup and restore drill first, a plan that replaces only the instance, then apply.
+
+- `postgres_db_password` is now optional and ephemeral. On the upgrade, keep passing the current password (if you pass one) and keep `postgres_db_password_version = 1`, so nothing rotates on the first apply. Rotate later by bumping the version.
+- `vm_changed` no longer uses a `data "google_compute_instance"` lookup (which read the old VM during a replacement and copied VM metadata into state); it compares the VM's creation time with `plantimestamp()`.
+- Terraform >= 1.11 is required.
 
 ## Differences from `postgres-stack`
 
@@ -29,7 +37,7 @@ module "postgres" {
 
 # After (postgres-platform)
 module "postgres" {
-  source = "git::https://github.com/DarojaAI/terraform-gcp-wrappers.git//modules/postgres-platform?ref=v2.0.0"
+  source = "git::https://github.com/DarojaAI/terraform-gcp-wrappers.git//modules/postgres-platform?ref=v3.0.0"
 
   init_sql = templatefile("${path.module}/init.sql.tpl", {
     schema_name = "myapp_public"
@@ -46,7 +54,7 @@ module "postgres" {
   source = "git::https://github.com/DarojaAI/terraform-gcp-wrappers.git//modules/postgres-platform?ref=v2.0.0"
 
   project_id           = var.project_id
-  postgres_db_password = var.postgres_db_password
+  # postgres_db_password: omit to let the module generate it (never in state)
   instance_name        = "myproject-prod-pg"
   repo_prefix          = "myproject"
   environment          = "prod"
@@ -86,7 +94,6 @@ module "postgres" {
 | Name | Type | Description |
 |------|------|-------------|
 | `project_id` | `string` | GCP project ID |
-| `postgres_db_password` | `string` | PostgreSQL password (sensitive) |
 | `instance_name` | `string` | VM instance name |
 | `repo_prefix` | `string` | Resource naming prefix |
 | `environment` | `string` | Deployment environment |
@@ -100,6 +107,8 @@ module "postgres" {
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
+| `postgres_db_password` | `string` (ephemeral) | `null` | Leave null: the module generates the password and writes it write-only to Secret Manager |
+| `postgres_db_password_version` | `number` | `1` | Rotation counter: bump to rotate, never decrease |
 | `postgres_version` | `string` | `"15"` | PostgreSQL major version |
 | `postgres_db_name` | `string` | `"app_database"` | Application DB name |
 | `postgres_db_user` | `string` | `"app_user"` | Application DB user |
@@ -108,6 +117,8 @@ module "postgres" {
 | `zone` | `string` | `"us-central1-b"` | GCP zone |
 | `disk_size_gb` | `number` | `30` | Persistent disk size in GB |
 | `disk_type` | `string` | `"pd-balanced"` | Disk type |
+| `data_disk_snapshot` | `string` | `""` | Rollback only: create the data disk from a snapshot |
+| `data_disk_name_suffix` | `string` | `""` | Rollback only: suffix for a restored data disk, e.g. `-r1` |
 | `assign_external_ip` | `bool` | `false` | Assign public IP (default false for VPC-only) |
 | `allow_ssh_from_cidrs` | `list(string)` | `[]` | CIDRs allowed to SSH |
 | `allowed_source_cidrs` | `list(string)` | `[]` | CIDRs allowed to reach PostgreSQL |
@@ -144,6 +155,7 @@ module "postgres" {
 | `secret_names` | Secret Manager secret names |
 | `external_ip` | External IP (if assign_external_ip = true) |
 | `connection_string_external` | External connection string (sensitive) |
+| `vm_changed` | True when this apply created or replaced the VM (wait for boot), false when unchanged |
 
 ## Examples
 
