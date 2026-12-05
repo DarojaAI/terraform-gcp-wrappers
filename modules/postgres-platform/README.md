@@ -13,6 +13,7 @@ v3.0.0 is a breaking release. Moving a consumer to it replaces the Postgres VM o
 - `postgres_db_password` is now optional and ephemeral. On the upgrade, keep passing the current password (if you pass one) and keep `postgres_db_password_version = 1`, so nothing rotates on the first apply. Rotate later by bumping the version.
 - `vm_changed` no longer uses a `data "google_compute_instance"` lookup (which read the old VM during a replacement and copied VM metadata into state); it compares the VM's creation time with `plantimestamp()`.
 - Terraform >= 1.11 is required.
+- After an apply that replaced the VM, state holds `vm_changed = true`; the next plan recomputes it as `false`, which shows up as an output-only change (`terraform plan -detailed-exitcode` returns 2). Expect one extra no-op apply in pipelines that apply whenever the plan reports changes.
 
 ## Differences from `postgres-stack`
 
@@ -51,13 +52,13 @@ module "postgres" {
 
 ```hcl
 module "postgres" {
-  source = "git::https://github.com/DarojaAI/terraform-gcp-wrappers.git//modules/postgres-platform?ref=v2.0.0"
+  source = "git::https://github.com/DarojaAI/terraform-gcp-wrappers.git//modules/postgres-platform?ref=v3.0.0"
 
-  project_id           = var.project_id
   # postgres_db_password: omit to let the module generate it (never in state)
-  instance_name        = "myproject-prod-pg"
-  repo_prefix          = "myproject"
-  environment          = "prod"
+  project_id    = var.project_id
+  instance_name = "myproject-prod-pg"
+  repo_prefix   = "myproject"
+  environment   = "prod"
 
   vpc_name    = module.vpc_egress.vpc_name
   subnet_name = module.vpc_egress.subnet_name
