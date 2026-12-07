@@ -15,6 +15,13 @@ v3.0.0 is a breaking release. Moving a consumer to it replaces the Postgres VM o
 - Terraform >= 1.11 is required.
 - After an apply that replaced the VM, state holds `vm_changed = true`; the next plan recomputes it as `false`, which shows up as an output-only change (`terraform plan -detailed-exitcode` returns 2). Expect one extra no-op apply in pipelines that apply whenever the plan reports changes.
 
+### v3.1.0 (module v5.2.0), from v3.0.0
+
+No VM replacement and no change for existing callers:
+
+- **`aggregate_ssh_cidrs`** defaults to `true`, the module's long-standing widening of each `allow_ssh_from_cidrs` entry to its /16. Set `false` to open exactly the CIDRs you list, for example only Google's IAP range `35.235.240.0/20`. Changing it updates the SSH firewall rule in place.
+- **`instance_creation_timestamp`** output: the VM's creation time. It is unknown during a plan that replaces the VM and stable otherwise. Feed it to a `terraform_data` input and point `replace_triggered_by` at that resource, and instance-scoped resources such as `google_compute_instance_iam_member` are re-created in the same apply as the VM, instead of needing a second apply.
+
 ## Differences from `postgres-stack`
 
 | Feature | `postgres-stack` | `postgres-platform` |
