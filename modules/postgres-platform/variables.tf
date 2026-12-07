@@ -180,6 +180,12 @@ variable "allow_ssh_from_cidrs" {
   description = "CIDR ranges allowed to SSH to PostgreSQL VM (empty = disabled)"
 }
 
+variable "aggregate_ssh_cidrs" {
+  type        = bool
+  default     = true
+  description = "Widen each allow_ssh_from_cidrs entry to its /16 (module default). Set false to open exactly the given CIDRs, e.g. only Google's IAP range 35.235.240.0/20."
+}
+
 variable "allowed_source_cidrs" {
   type        = list(string)
   default     = []

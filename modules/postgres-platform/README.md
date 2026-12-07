@@ -4,7 +4,7 @@ Organizational Terraform wrapper module for deploying PostgreSQL on GCP Compute 
 
 ## What it wraps
 
-- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v5.1.0`. Needs Terraform >= 1.11.
+- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v5.2.0`. Needs Terraform >= 1.11.
 
 ## Upgrading from v2.x (module v4.x)
 
@@ -14,6 +14,13 @@ v3.0.0 is a breaking release. Moving a consumer to it replaces the Postgres VM o
 - `vm_changed` no longer uses a `data "google_compute_instance"` lookup (which read the old VM during a replacement and copied VM metadata into state); it compares the VM's creation time with `plantimestamp()`.
 - Terraform >= 1.11 is required.
 - After an apply that replaced the VM, state holds `vm_changed = true`; the next plan recomputes it as `false`, which shows up as an output-only change (`terraform plan -detailed-exitcode` returns 2). Expect one extra no-op apply in pipelines that apply whenever the plan reports changes.
+
+### v3.1.0 (module v5.2.0), from v3.0.0
+
+No VM replacement and no change for existing callers:
+
+- **`aggregate_ssh_cidrs`** defaults to `true`, the module's long-standing widening of each `allow_ssh_from_cidrs` entry to its /16. Set `false` to open exactly the CIDRs you list, for example only Google's IAP range `35.235.240.0/20`. Changing it updates the SSH firewall rule in place.
+- **`instance_creation_timestamp`** output: the VM's creation time. It is unknown during a plan that replaces the VM and stable otherwise. Feed it to a `terraform_data` input and point `replace_triggered_by` at that resource, and instance-scoped resources such as `google_compute_instance_iam_member` are re-created in the same apply as the VM, instead of needing a second apply.
 
 ## Differences from `postgres-stack`
 
@@ -122,6 +129,7 @@ module "postgres" {
 | `data_disk_name_suffix` | `string` | `""` | Rollback only: suffix for a restored data disk, e.g. `-r1` |
 | `assign_external_ip` | `bool` | `false` | Assign public IP (default false for VPC-only) |
 | `allow_ssh_from_cidrs` | `list(string)` | `[]` | CIDRs allowed to SSH |
+| `aggregate_ssh_cidrs` | `bool` | `true` | Widen each SSH CIDR to its /16; `false` opens exactly the given CIDRs |
 | `allowed_source_cidrs` | `list(string)` | `[]` | CIDRs allowed to reach PostgreSQL |
 | `vpc_connector_cidr` | `string` | `""` | /28 for connector; empty = direct egress |
 | `enable_backups` | `bool` | `true` | Enable daily backups to GCS |
@@ -157,6 +165,7 @@ module "postgres" {
 | `external_ip` | External IP (if assign_external_ip = true) |
 | `connection_string_external` | External connection string (sensitive) |
 | `vm_changed` | True when this apply created or replaced the VM (wait for boot), false when unchanged |
+| `instance_creation_timestamp` | The VM's creation time; changes only when the VM is created or replaced (e.g. to re-create instance-scoped IAM via `replace_triggered_by`) |
 
 ## Examples
 

@@ -76,3 +76,8 @@ output "vm_changed" {
   # waiting for boot is the safe default.
   value = try(timecmp(module.postgres.instance_creation_timestamp, plantimestamp()) >= 0, true)
 }
+
+output "instance_creation_timestamp" {
+  description = "The postgres VM's creation timestamp (RFC 3339). Changes only when the VM is created or replaced, and is unknown during a plan that replaces it, so a caller can tie instance-scoped resources to the VM's lifetime (for example a terraform_data input used in replace_triggered_by)."
+  value       = module.postgres.instance_creation_timestamp
+}
