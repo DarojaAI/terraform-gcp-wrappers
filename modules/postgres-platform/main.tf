@@ -58,7 +58,7 @@ module "postgres" {
   # ---------------------------------------------------------------------------
   assign_external_ip          = var.assign_external_ip   # default: false (VPC-only)
   allow_ssh_from_cidrs        = var.allow_ssh_from_cidrs # default: []
-  aggregate_ssh_cidrs         = var.aggregate_ssh_cidrs # default: true (widen each entry to its /16)
+  aggregate_ssh_cidrs         = var.aggregate_ssh_cidrs  # default: true (widen each entry to its /16)
   allow_postgres_from_cidrs   = var.allowed_source_cidrs
   vpc_connector_cidr          = var.vpc_connector_cidr
   vpc_connector_min_instances = var.vpc_connector_min_instances
