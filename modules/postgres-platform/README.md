@@ -4,7 +4,7 @@ Organizational Terraform wrapper module for deploying PostgreSQL on GCP Compute 
 
 ## What it wraps
 
-- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v5.1.0`. Needs Terraform >= 1.11.
+- [`gcp-postgres-terraform`](https://github.com/DarojaAI/gcp-postgres-terraform) pinned to `v5.2.0`. Needs Terraform >= 1.11.
 
 ## Upgrading from v2.x (module v4.x)
 
@@ -122,6 +122,7 @@ module "postgres" {
 | `data_disk_name_suffix` | `string` | `""` | Rollback only: suffix for a restored data disk, e.g. `-r1` |
 | `assign_external_ip` | `bool` | `false` | Assign public IP (default false for VPC-only) |
 | `allow_ssh_from_cidrs` | `list(string)` | `[]` | CIDRs allowed to SSH |
+| `aggregate_ssh_cidrs` | `bool` | `true` | Widen each SSH CIDR to its /16; `false` opens exactly the given CIDRs |
 | `allowed_source_cidrs` | `list(string)` | `[]` | CIDRs allowed to reach PostgreSQL |
 | `vpc_connector_cidr` | `string` | `""` | /28 for connector; empty = direct egress |
 | `enable_backups` | `bool` | `true` | Enable daily backups to GCS |
@@ -157,6 +158,7 @@ module "postgres" {
 | `external_ip` | External IP (if assign_external_ip = true) |
 | `connection_string_external` | External connection string (sensitive) |
 | `vm_changed` | True when this apply created or replaced the VM (wait for boot), false when unchanged |
+| `instance_creation_timestamp` | The VM's creation time; changes only when the VM is created or replaced (e.g. to re-create instance-scoped IAM via `replace_triggered_by`) |
 
 ## Examples
 
