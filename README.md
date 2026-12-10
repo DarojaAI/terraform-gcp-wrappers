@@ -35,7 +35,7 @@ module "postgres" {
 
 ## Versioning
 
-Tags follow SemVer. Pin to a tag in `source` URLs; do not use `main` in production.
+Tags follow SemVer and are the only version source (cut by semantic-release on push to `main`; there is no `VERSION` file). Pin to a tag in `source` URLs; do not use `main` in production.
 
 ## License
 
