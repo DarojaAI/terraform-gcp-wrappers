@@ -15,7 +15,7 @@ module + git tag and override only what differs.
 | Module | What it creates/wraps | Consumers |
 |---|---|---|
 | [`postgres-stack`](modules/postgres-stack/) | PostgreSQL VM + firewall + backups (wraps `gcp-postgres-terraform` v4.2.0) | `dev-nexus`, `rag-research-tool` |
-| [`postgres-platform`](modules/postgres-platform/) | VPC-only PostgreSQL with full passthrough + monitoring + NAT (wraps `gcp-postgres-terraform` v4.5.0) | migration target from `postgres-stack` |
+| [`postgres-platform`](modules/postgres-platform/) | VPC-only PostgreSQL with full passthrough + monitoring + NAT (wraps `gcp-postgres-terraform` v5.2.1) | migration target from `postgres-stack` |
 | [`artifact-registry`](modules/artifact-registry/) | Google Artifact Registry repository (default DOCKER) | — |
 | [`cloudbuild-trigger`](modules/cloudbuild-trigger/) | GitHub-sourced Cloud Build trigger | — |
 | [`monitoring-health-check`](modules/monitoring-health-check/) | Uptime check + alert policy for a public endpoint | — |
